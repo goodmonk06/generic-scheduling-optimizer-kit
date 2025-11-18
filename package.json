@@ -13,10 +13,25 @@
     "build": "npm run build --workspaces",
     "build:backend": "npm run build --workspace=@gsok/backend",
     "build:frontend": "npm run build --workspace=@gsok/frontend",
+    "build:optimizer": "npm run build --workspace=@gsok/optimizer",
+    "start": "npm run start --workspace=@gsok/backend",
+    "start:frontend": "npm run start --workspace=@gsok/frontend",
+    "test": "npm run test --workspaces --if-present",
+    "test:watch": "npm run test:watch --workspaces --if-present",
+    "test:coverage": "npm run test:coverage --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "format": "prettier --write \"packages/**/src/**/*.{ts,tsx}\"",
+    "format:check": "prettier --check \"packages/**/src/**/*.{ts,tsx}\"",
+    "db:migrate": "npm run prisma:migrate --workspace=@gsok/backend",
+    "db:push": "npm run prisma:push --workspace=@gsok/backend",
+    "db:seed": "npm run seed --workspace=@gsok/backend",
+    "db:studio": "npm run prisma:studio --workspace=@gsok/backend",
     "prisma:migrate": "npm run prisma:migrate --workspace=@gsok/backend",
     "prisma:studio": "npm run prisma:studio --workspace=@gsok/backend",
     "seed": "npm run seed --workspace=@gsok/backend",
-    "test": "npm run test --workspaces --if-present"
+    "clean": "rm -rf packages/*/dist packages/*/.next packages/*/node_modules node_modules",
+    "clean:build": "rm -rf packages/*/dist packages/*/.next"
   },
   "keywords": [
     "scheduling",
@@ -28,6 +43,7 @@
   "author": "",
   "license": "MIT",
   "devDependencies": {
-    "concurrently": "^8.2.2"
+    "concurrently": "^8.2.2",
+    "prettier": "^3.1.1"
   }
 }

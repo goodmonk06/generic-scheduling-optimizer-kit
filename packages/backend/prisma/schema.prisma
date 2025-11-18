@@ -11,11 +11,20 @@ model Resource {
   id             String   @id @default(uuid())
   name           String
   type           String   // person, room, asset, etc.
+  status         String   @default("active") // active, inactive, archived
   attributesJson Json     @default("{}")
+  metadataJson   Json     @default("{}") // Extensible metadata
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+  deletedAt      DateTime? // Soft delete
+
+  // Relationships
+  groups ResourceToGroup[]
+  tags   ResourceToTag[]
 
   @@index([type])
+  @@index([status])
+  @@index([deletedAt])
 }
 
 model TimeSlot {
@@ -30,14 +39,26 @@ model TimeSlot {
 }
 
 model SchedulingScenario {
-  id          String   @id @default(uuid())
-  name        String
-  description String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String   @id @default(uuid())
+  name           String
+  description    String?
+  status         String   @default("draft") // draft, active, archived
+  templateId     String? // If created from template
+  metadataJson   Json     @default("{}") // Extensible metadata
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  deletedAt      DateTime? // Soft delete
 
-  requirements ScenarioRequirement[]
-  solutions    ScenarioSolution[]
+  requirements      ScenarioRequirement[]
+  solutions         ScenarioSolution[]
+  optimizationRuns  OptimizationRun[]
+  snapshots         ScheduleSnapshot[]
+  template          ScenarioTemplate? @relation("TemplateSource", fields: [templateId], references: [id])
+  clonedFrom        ScenarioTemplate? @relation("TemplateClones")
+
+  @@index([status])
+  @@index([templateId])
+  @@index([deletedAt])
 }
 
 model ScenarioRequirement {
@@ -58,14 +79,192 @@ model ScenarioRequirement {
 }
 
 model ScenarioSolution {
+  id                 String   @id @default(uuid())
+  scenarioId         String
+  optimizationRunId  String? // Link to optimization run that created this
+  solutionJson       Json     // Complete schedule with assignments
+  score              Float
+  createdAt          DateTime @default(now())
+
+  scenario         SchedulingScenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+  optimizationRun  OptimizationRun? @relation(fields: [optimizationRunId], references: [id])
+
+  @@index([scenarioId])
+  @@index([optimizationRunId])
+  @@index([createdAt])
+}
+
+// New entities for Phase 3
+
+model ResourceGroup {
+  id           String   @id @default(uuid())
+  name         String
+  description  String?
+  type         String? // department, team, pool, etc.
+  metadataJson Json     @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  deletedAt    DateTime?
+
+  resources ResourceToGroup[]
+
+  @@index([type])
+  @@index([deletedAt])
+}
+
+model ResourceToGroup {
+  id          String   @id @default(uuid())
+  resourceId  String
+  groupId     String
+  role        String? // Optional role within the group
+  createdAt   DateTime @default(now())
+
+  resource Resource      @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  group    ResourceGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([resourceId, groupId])
+  @@index([resourceId])
+  @@index([groupId])
+}
+
+model Tag {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  category    String? // skill, location, certification, etc.
+  color       String? // Hex color for UI
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  resources ResourceToTag[]
+
+  @@index([category])
+}
+
+model ResourceToTag {
+  id         String   @id @default(uuid())
+  resourceId String
+  tagId      String
+  createdAt  DateTime @default(now())
+
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  tag      Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([resourceId, tagId])
+  @@index([resourceId])
+  @@index([tagId])
+}
+
+model ScenarioTemplate {
+  id               String   @id @default(uuid())
+  name             String
+  description      String?
+  category         String? // shift-scheduling, room-booking, etc.
+  configJson       Json     @default("{}") // Template configuration/parameters
+  requirementsJson Json     @default("[]") // Template requirements
+  metadataJson     Json     @default("{}")
+  isPublic         Boolean  @default(false)
+  usageCount       Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  deletedAt        DateTime?
+
+  scenarios      SchedulingScenario[] @relation("TemplateSource")
+  clonedScenarios SchedulingScenario[] @relation("TemplateClones")
+
+  @@index([category])
+  @@index([isPublic])
+  @@index([deletedAt])
+}
+
+model OptimizationRun {
+  id               String   @id @default(uuid())
+  scenarioId       String
+  algorithmName    String   @default("heuristic") // heuristic, genetic, etc.
+  configJson       Json     @default("{}")
+  status           String   // pending, running, completed, failed
+  startedAt        DateTime @default(now())
+  completedAt      DateTime?
+  durationMs       Int? // Execution time in milliseconds
+  resourceCount    Int
+  requirementCount Int
+  assignmentCount  Int?
+  unmetCount       Int?
+  score            Float?
+  errorMessage     String?
+  metadataJson     Json     @default("{}")
+
+  scenario SchedulingScenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+  solutions ScenarioSolution[]
+
+  @@index([scenarioId])
+  @@index([status])
+  @@index([startedAt])
+  @@index([algorithmName])
+}
+
+model ScheduleSnapshot {
   id           String   @id @default(uuid())
   scenarioId   String
-  solutionJson Json     // Complete schedule with assignments
-  score        Float
+  name         String
+  description  String?
+  snapshotJson Json     // Complete state snapshot
+  createdBy    String? // User ID who created snapshot
   createdAt    DateTime @default(now())
 
   scenario SchedulingScenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
 
   @@index([scenarioId])
+  @@index([createdAt])
+}
+
+model Conflict {
+  id             String   @id @default(uuid())
+  scenarioId     String? // Optional: may be detected outside scenario context
+  conflictType   String   // time_overlap, constraint_violation, resource_overload, etc.
+  severity       String   // low, medium, high, critical
+  description    String
+  affectedJson   Json     // IDs of affected resources, requirements, assignments
+  detectedAt     DateTime @default(now())
+  resolvedAt     DateTime?
+  resolutionJson Json? // How it was resolved
+  metadataJson   Json     @default("{}")
+
+  @@index([scenarioId])
+  @@index([conflictType])
+  @@index([severity])
+  @@index([resolvedAt])
+}
+
+model UserPreference {
+  id           String   @id @default(uuid())
+  userId       String // External user ID from auth system
+  resourceId   String? // If preference is for a specific resource
+  category     String // notification, ui, scheduling, etc.
+  key          String
+  valueJson    Json
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, category, key])
+  @@index([userId])
+  @@index([resourceId])
+}
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  entityType   String // resource, scenario, solution, etc.
+  entityId     String
+  action       String // created, updated, deleted, optimized, etc.
+  userId       String? // Who performed the action
+  changesBefore Json? // State before change
+  changesAfter Json? // State after change
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@index([action])
   @@index([createdAt])
 }
