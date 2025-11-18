@@ -1,0 +1,17 @@
+{
+  "name": "@gsok/optimizer",
+  "version": "1.0.0",
+  "description": "Core scheduling optimization engine",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "jest"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "typescript": "^5.3.3"
+  }
+}

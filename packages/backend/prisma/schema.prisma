@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Resource {
+  id             String   @id @default(uuid())
+  name           String
+  type           String   // person, room, asset, etc.
+  attributesJson Json     @default("{}")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([type])
+}
+
+model TimeSlot {
+  id        String   @id @default(uuid())
+  start     DateTime
+  end       DateTime
+  metaJson  Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([start, end])
+}
+
+model SchedulingScenario {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  requirements ScenarioRequirement[]
+  solutions    ScenarioSolution[]
+}
+
+model ScenarioRequirement {
+  id              String   @id @default(uuid())
+  scenarioId      String
+  resourceType    String
+  count           Int
+  timeWindowJson  Json     // { start, end, durationMinutes }
+  constraintJson  Json     @default("[]") // Array of constraints
+  priority        Int      @default(1)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  scenario SchedulingScenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+
+  @@index([scenarioId])
+  @@index([resourceType])
+}
+
+model ScenarioSolution {
+  id           String   @id @default(uuid())
+  scenarioId   String
+  solutionJson Json     // Complete schedule with assignments
+  score        Float
+  createdAt    DateTime @default(now())
+
+  scenario SchedulingScenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+
+  @@index([scenarioId])
+  @@index([createdAt])
+}

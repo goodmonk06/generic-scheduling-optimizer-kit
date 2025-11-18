@@ -1,0 +1,33 @@
+{
+  "name": "generic-scheduling-optimizer-kit",
+  "version": "1.0.0",
+  "description": "A flexible scheduling optimizer kit with resources, time slots, and constraints",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "npm run dev --workspace=@gsok/backend",
+    "dev:frontend": "npm run dev --workspace=@gsok/frontend",
+    "build": "npm run build --workspaces",
+    "build:backend": "npm run build --workspace=@gsok/backend",
+    "build:frontend": "npm run build --workspace=@gsok/frontend",
+    "prisma:migrate": "npm run prisma:migrate --workspace=@gsok/backend",
+    "prisma:studio": "npm run prisma:studio --workspace=@gsok/backend",
+    "seed": "npm run seed --workspace=@gsok/backend",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "keywords": [
+    "scheduling",
+    "optimizer",
+    "constraint-solver",
+    "resource-management",
+    "typescript"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
